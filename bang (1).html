@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>뱅 온라인</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  body { background: radial-gradient(circle at top, #7a4a22, #231207 75%); color: #fff; height: 100vh; height: 100dvh; overflow: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .screen { display: none; position: fixed; inset: 0; flex-direction: column; }
+  .screen.active { display: flex; }
+  .center { align-items: center; justify-content: safe center; overflow-y: auto; padding: 16px; }
+  .panel { width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto; flex-shrink: 0; background: rgba(30,17,8,.95); border: 1px solid #ffffff24; border-radius: 20px; padding: 22px; text-align: center; }
+  h1 { color: #ffca28; font-size: 44px; letter-spacing: 2px; }
+  .sub { font-size: 13px; color: #ffffffb0; margin: 6px 0 12px; line-height: 1.6; }
+  label { display: block; text-align: left; font-size: 12px; color: #ffffffb0; margin: 8px 0 4px; }
+  .input { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #ffffff33; background: #0008; color: #fff; font-size: 15px; }
+  .btn { border: 0; border-radius: 10px; padding: 10px 14px; font-weight: 800; background: #7b5a40; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .gold { background: #ffca28; color: #1a1a1a; }
+  .blue { background: #1e6fc4; }
+  .red { background: #b73529; }
+  .full { width: 100%; margin-top: 9px; }
+  .row { display: flex; gap: 8px; margin-top: 9px; }
+  .row > * { flex: 1; min-width: 0; }
+  ul { list-style: none; margin: 10px 0; }
+  li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 11px; margin-bottom: 5px; background: #ffffff12; border-radius: 9px; font-size: 13px; text-align: left; }
+  .code { font-size: 34px; letter-spacing: 8px; color: #ffca28; border: 2px dashed #ffca28; border-radius: 14px; padding: 6px; cursor: pointer; }
+
+  header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: #0007; font-size: 12px; font-weight: 700; }
+  header .btn { padding: 5px 9px; font-size: 12px; }
+  #main { flex: 1; min-height: 0; overflow-y: auto; padding: 7px; }
+  #players { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; max-width: 900px; margin: 0 auto; }
+  .pl { background: #0008; border: 2px solid transparent; border-radius: 11px; padding: 6px 8px; font-size: 11px; text-align: left; line-height: 1.5; }
+  .pl.turn { border-color: #ffca28; }
+  .pl.acting { box-shadow: 0 0 12px #ffca28; }
+  .pl.me { background: #3b2a10cc; }
+  .pl.target { border-color: #ff5a48; background: #6a1c14cc; animation: pulse 1s infinite alternate; }
+  .pl.dead { opacity: .45; }
+  @keyframes pulse { to { box-shadow: 0 0 14px #ff5a48; } }
+  .pl .name { font-size: 13px; font-weight: 800; display: flex; justify-content: space-between; gap: 4px; }
+  .pl .role { font-size: 11px; padding: 0 6px; border-radius: 6px; background: #ffffff22; white-space: nowrap; }
+  .role.S { background: #ffca28; color: #222; } .role.D { background: #2e7d32; } .role.O { background: #b73529; } .role.R { background: #6a3aa8; }
+  .chips { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+  .chip { background: #1e4f86; border-radius: 6px; padding: 0 5px; font-size: 10.5px; }
+  #center { max-width: 900px; margin: 7px auto 0; }
+  #store { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-bottom: 6px; }
+  #logBox { height: 92px; overflow-y: auto; background: #0006; border-radius: 9px; padding: 5px 9px; font-size: 12px; line-height: 1.55; color: #ffffffcc; }
+  footer { background: #2b1a0e; border-top: 3px solid #8a5a32; padding: 6px 8px 9px; }
+  #status { font-size: 13px; font-weight: 800; text-align: center; line-height: 1.45; }
+  #status small { display: block; font-weight: 600; color: #ffd98a; font-size: 12px; }
+  #actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 5px 0; }
+  #actions .btn { padding: 8px 13px; font-size: 13px; }
+  #hand { display: flex; gap: 5px; overflow-x: auto; padding: 9px 2px 3px; justify-content: safe center; min-height: 100px; }
+  .card { width: 62px; height: 88px; flex-shrink: 0; border-radius: 8px; border: 3px solid #8a5a32; background: #f6e7c4; color: #2b1a0e; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; padding: 0; transition: transform .12s; }
+  .card.blue-card { border-color: #1e6fc4; background: #e4eefc; }
+  .card em { font-style: normal; font-size: 24px; line-height: 1.2; }
+  .card b { font-size: 10.5px; text-align: center; word-break: keep-all; line-height: 1.2; }
+  .card i { font-style: normal; font-size: 11px; font-weight: 800; position: absolute; left: 4px; bottom: 1px; }
+  .card i.redsuit { color: #c62828; }
+  .card.sel { transform: translateY(-8px); box-shadow: 0 0 0 3px #ffca28; }
+  .card.dim { filter: brightness(.65); }
+  .modal { position: fixed; inset: 0; background: #000b; display: none; align-items: center; justify-content: center; padding: 14px; z-index: 20; }
+  .modal.open { display: flex; }
+  .rules { text-align: left; font-size: 13px; line-height: 1.65; }
+  .rules h4 { margin: 10px 0 3px; color: #ffca28; }
+</style>
+</head>
+<body>
+
+<section id="lobby" class="screen center active">
+  <div class="panel">
+    <h1>BANG!</h1>
+    <div class="sub">4~8인 서부 총격전 · 정체를 숨긴 팀 대결<br><span id="netText">온라인 연결 확인 중...</span></div>
+    <label>닉네임</label><input id="nick" class="input" maxlength="10">
+    <div class="row">
+      <div><label>인원</label><select id="count" class="input"><option>4</option><option>5</option><option>6</option><option selected>7</option><option>8</option></select></div>
+      <div><label>AI 실력</label><select id="level" class="input"><option value="hard">고수</option><option value="normal">보통</option></select></div>
+    </div>
+    <div class="sub" id="roleInfo"></div>
+    <button id="soloBtn" class="btn gold full">🤖 혼자 하기 (AI 대전)</button>
+    <button id="createBtn" class="btn blue full">온라인 방 만들기</button>
+    <div class="row"><input id="codeInput" class="input" maxlength="4" placeholder="방 코드" style="text-transform:uppercase;text-align:center"><button id="joinBtn" class="btn blue">입장</button></div>
+    <button class="btn full" data-rules>📖 규칙 · 카드 · 인물</button>
+  </div>
+</section>
+
+<section id="waiting" class="screen center">
+  <div class="panel">
+    <h2>대기실</h2>
+    <div id="codeBox" class="code" title="눌러서 복사"></div>
+    <ul id="waitList"></ul>
+    <div class="sub">시작하면 남은 자리는 AI가 채웁니다.</div>
+    <button id="startBtn" class="btn gold full">게임 시작</button>
+    <button class="btn full" data-leave>나가기</button>
+  </div>
+</section>
+
+<section id="game" class="screen">
+  <header><span id="title"></span><span><button class="btn" data-rules>📖 규칙</button> <button class="btn" data-leave>나가기</button></span></header>
+  <div id="main"><div id="players"></div><div id="center"><div id="store"></div><div id="logBox"></div></div></div>
+  <footer><div id="status"></div><div id="actions"></div><div id="hand"></div></footer>
+</section>
+
+<div id="introModal" class="modal"><div class="panel"><div id="introBody"></div><button id="introClose" class="btn gold full">시작!</button></div></div>
+<div id="pickModal" class="modal"><div class="panel"><h3 id="pickTitle"></h3><div id="pickList"></div><button id="pickCancel" class="btn full">취소</button></div></div>
+<div id="endModal" class="modal"><div class="panel"><h2 id="endTitle"></h2><div class="sub" id="endSub"></div><ul id="endList"></ul><div class="row"><button id="againBtn" class="btn gold">다시 하기</button><button class="btn" data-leave>나가기</button></div></div></div>
+<div id="rulesModal" class="modal"><div class="panel"><div class="rules" id="rulesBody"></div><button id="rulesClose" class="btn gold full">닫기</button></div></div>
+
+<script>
+// ====================== 카드 / 인물 / 역할 데이터 ======================
+const CARD_INFO = {
+  bang:      { n: '뱅!', e: '💥', d: '사거리 안의 한 명을 쏩니다. 보통 내 차례에 1장만.' },
+  missed:    { n: '빗나감!', e: '💨', d: '날아온 총알을 피합니다.' },
+  beer:      { n: '맥주', e: '🍺', d: '생명 1 회복. 죽기 직전에는 차례가 아니어도 사용. 2명만 남으면 효과 없음.' },
+  panic:     { n: '강탈!', e: '✋', d: '거리 1인 사람의 카드 1장을 가져옵니다.' },
+  catbalou:  { n: '캣 벌로우', e: '💃', d: '거리와 상관없이 누구든 카드 1장을 버리게 합니다.' },
+  duel:      { n: '결투', e: '⚔️', d: '상대부터 번갈아 뱅!을 버립니다. 먼저 못 내면 생명 1 감소.' },
+  indians:   { n: '인디언!', e: '🪶', d: '다른 모두가 뱅!을 버리거나 생명 1 감소.' },
+  gatling:   { n: '기관총', e: '🔫', d: '다른 모두에게 한 발씩. 뱅! 사용 제한과 별개.' },
+  store:     { n: '잡화점', e: '🏪', d: '생존자 수만큼 공개하고 나부터 한 장씩 가져갑니다.' },
+  stagecoach:{ n: '역마차', e: '🐎', d: '카드 2장을 가져옵니다.' },
+  wellsfargo:{ n: '웰스 파고', e: '💰', d: '카드 3장을 가져옵니다.' },
+  saloon:    { n: '주점', e: '🍻', d: '살아있는 모두가 생명 1 회복.' },
+  barrel:    { n: '술통', e: '🛢️', d: '총을 맞을 때 카드를 뒤집어 ♥면 피합니다.', blue: true },
+  mustang:   { n: '야생마', e: '🐴', d: '남들이 나를 볼 때 거리 +1.', blue: true },
+  scope:     { n: '조준경', e: '🔭', d: '내가 남을 볼 때 거리 -1.', blue: true },
+  jail:      { n: '감옥', e: '⛓️', d: '보안관 외의 사람에게. 차례 시작에 ♥가 아니면 차례를 건너뜁니다.', blue: true },
+  dynamite:  { n: '다이너마이트', e: '🧨', d: '다음 내 차례에 ♠2~9면 생명 3 감소, 아니면 왼쪽으로 넘어갑니다.', blue: true },
+  volcanic:  { n: '볼캐닉', e: '🌋', d: '사거리 1. 뱅!을 몇 장이든 사용.', blue: true, range: 1 },
+  schofield: { n: '스코필드', e: '🔧', d: '사거리 2', blue: true, range: 2 },
+  remington: { n: '레밍턴', e: '🔧', d: '사거리 3', blue: true, range: 3 },
+  carabine:  { n: '카빈', e: '🔧', d: '사거리 4', blue: true, range: 4 },
+  winchester:{ n: '윈체스터', e: '🔧', d: '사거리 5', blue: true, range: 5 }
+};
+// 기본판 80장 (S 스페이드, H 하트, D 다이아, C 클럽 / 11=J 12=Q 13=K 14=A)
+const DECK = [];
+(function () {
+  const add = (k, suit, ...vals) => vals.forEach(v => DECK.push({ k, s: suit, v }));
+  add('bang', 'S', 14); add('bang', 'H', 12, 13, 14); add('bang', 'D', 2,3,4,5,6,7,8,9,10,11,12,13,14); add('bang', 'C', 2,3,4,5,6,7,8,9);
+  add('missed', 'C', 10,11,12,13,14); add('missed', 'S', 2,3,4,5,6,7,8);
+  add('beer', 'H', 6,7,8,9,10,11);
+  add('panic', 'H', 11,12,14); add('panic', 'D', 8);
+  add('catbalou', 'H', 13); add('catbalou', 'D', 9,10,11);
+  add('duel', 'C', 8); add('duel', 'S', 11); add('duel', 'D', 12);
+  add('indians', 'D', 13, 14); add('gatling', 'H', 10); add('saloon', 'H', 5);
+  add('store', 'C', 9); add('store', 'S', 12); add('stagecoach', 'S', 9, 9); add('wellsfargo', 'H', 3);
+  add('barrel', 'S', 12, 13); add('mustang', 'H', 8, 9); add('scope', 'S', 14);
+  add('jail', 'S', 10, 11); add('jail', 'H', 4); add('dynamite', 'H', 2);
+  add('volcanic', 'S', 10); add('volcanic', 'C', 10); add('schofield', 'C', 11, 12); add('schofield', 'S', 13);
+  add('remington', 'C', 13); add('carabine', 'C', 14); add('winchester', 'S', 8);
+})();
+const CHARS = {
+  bart:      { n: '바트 캐시디', hp: 4, d: '생명을 잃을 때마다 카드 1장을 뽑습니다.' },
+  blackjack: { n: '블랙 잭', hp: 4, d: '두 번째로 뽑은 카드를 공개해 ♥/♦면 1장 더 뽑습니다.' },
+  calamity:  { n: '캘러미티 자넷', hp: 4, d: '뱅!과 빗나감!을 서로 바꿔 쓸 수 있습니다.' },
+  gringo:    { n: '엘 그링고', hp: 3, d: '남에게 생명을 잃으면 그 사람 손에서 1장씩 가져옵니다.' },
+  jesse:     { n: '제시 존스', hp: 4, d: '첫 장을 남의 손에서 뽑을 수 있습니다.' },
+  jourdonnais:{ n: '주르도네', hp: 4, d: '항상 술통을 가진 것으로 칩니다.' },
+  kit:       { n: '킷 칼슨', hp: 4, d: '3장을 보고 2장을 고릅니다.' },
+  lucky:     { n: '럭키 듀크', hp: 4, d: '카드 뒤집기 때 2장 중 유리한 것을 씁니다.' },
+  paul:      { n: '폴 리그레트', hp: 3, d: '항상 야생마를 가진 것으로 칩니다.' },
+  pedro:     { n: '페드로 라미레즈', hp: 4, d: '첫 장을 버린 더미 맨 위에서 뽑을 수 있습니다.' },
+  rose:      { n: '로즈 둘란', hp: 4, d: '항상 조준경을 가진 것으로 칩니다.' },
+  sid:       { n: '시드 케첨', hp: 4, d: '언제든 카드 2장을 버려 생명 1을 회복합니다.' },
+  slab:      { n: '슬랩 더 킬러', hp: 4, d: '그의 뱅!은 빗나감 2장이 있어야 피합니다.' },
+  suzy:      { n: '수지 라파예트', hp: 4, d: '손에 카드가 없으면 1장을 뽑습니다.' },
+  vulture:   { n: '벌처 샘', hp: 4, d: '누가 죽으면 그 사람의 카드를 모두 가집니다.' },
+  willy:     { n: '윌리 더 키드', hp: 4, d: '뱅!을 몇 장이든 씁니다.' }
+};
+const ROLE_NAME = { S: '보안관', D: '부관', O: '무법자', R: '배신자' };
+// 8명은 확장판(Dodge City) 규칙: 배신자 2명, 각자 따로 승리
+const ROLE_SETS = { 4: 'SOOR', 5: 'SOORD', 6: 'SOOORD', 7: 'SOOORDD', 8: 'SOOORRDD' };
+const SUIT = { S: '♠', H: '♥', D: '♦', C: '♣' };
+const val = v => ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A' }[v] || v);
+
+const rand = n => Math.floor(Math.random() * n);
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const kind = id => DECK[id].k;
+const cname = id => CARD_INFO[kind(id)].n;
+const cfull = id => `${cname(id)}(${SUIT[DECK[id].s]}${val(DECK[id].v)})`;
+
+// ====================== 상태 조회 ======================
+const alive = s => s.players.filter(p => !p.dead);
+const find = (s, id) => s.players.find(p => p.id === id);
+const has = (p, k) => p.table.find(c => kind(c) === k);
+function nextAlive(s, i) { const n = s.players.length; for (let d = 1; d <= n; d++) if (!s.players[(i + d) % n].dead) return (i + d) % n; return i; }
+// a 가 b 를 볼 때의 거리
+function distance(s, a, b) {
+  if (a.id === b.id) return 0;
+  const ring = alive(s);
+  const i = ring.findIndex(p => p.id === a.id), j = ring.findIndex(p => p.id === b.id);
+  let d = Math.min(Math.abs(i - j), ring.length - Math.abs(i - j));
+  if (has(b, 'mustang')) d++;
+  if (b.ch === 'paul') d++;
+  if (has(a, 'scope')) d--;
+  if (a.ch === 'rose') d--;
+  return Math.max(1, d);
+}
+function weaponRange(p) { const w = p.table.find(c => CARD_INFO[kind(c)].range); return w === undefined ? 1 : CARD_INFO[kind(w)].range; }
+const unlimitedBang = p => p.ch === 'willy' || !!has(p, 'volcanic');
+const isBang = (p, c) => kind(c) === 'bang' || (p.ch === 'calamity' && kind(c) === 'missed');
+const isMissed = (p, c) => kind(c) === 'missed' || (p.ch === 'calamity' && kind(c) === 'bang');
+const beerWorks = s => alive(s).length > 2;
+
+function log(s, msg) { s.logN++; s.log.push(msg); if (s.log.length > 50) s.log.shift(); }
+function note(s, from, to, t) { s.history.push({ f: from, t: to, k: t }); if (s.history.length > 200) s.history.shift(); }
+
+// ====================== 카드 이동 ======================
+function drawOne(s) {
+  if (!s.deck.length) {
+    const top = s.discard.pop();
+    s.deck = shuffle(s.discard);
+    s.discard = top === undefined ? [] : [top];
+    if (!s.deck.length) { s.deck = s.discard; s.discard = []; }
+    log(s, '🔄 버린 카드를 섞어 새 더미를 만듭니다.');
+  }
+  return s.deck.pop();
+}
+function draw(s, p, n) { for (let i = 0; i < n; i++) { const c = drawOne(s); if (c !== undefined) p.hand.push(c); } }
+function takeFrom(arr, c) { const i = arr.indexOf(c); if (i < 0) throw new Error('그 카드가 없습니다'); arr.splice(i, 1); return c; }
+function discardHand(s, p, c) { s.discard.push(takeFrom(p.hand, c)); }
+
+// "카드 뒤집기!" — good(card) 가 참이면 성공. 럭키 듀크는 2장 중 선택
+function flip(s, p, good, label) {
+  const cards = [drawOne(s)];
+  if (p.ch === 'lucky') cards.push(drawOne(s));
+  const hit = cards.find(c => good(DECK[c]));
+  cards.forEach(c => s.discard.push(c));
+  log(s, `🎴 ${p.name} ${label} 판정: ${cards.map(c => SUIT[DECK[c].s] + val(DECK[c].v)).join(', ')}`);
+  return hit !== undefined;
+}
+
+// ====================== 게임 시작 ======================
+function startGame(s) {
+  const n = s.players.length;
+  if (n < 4 || n > 8) throw new Error('4~8명만 가능합니다');
+  const roles = shuffle([...ROLE_SETS[n]]);
+  const chars = shuffle(Object.keys(CHARS));
+  Object.assign(s, { status: 'playing', deck: shuffle(DECK.map((_, i) => i)), discard: [], queue: [], pending: null, store: [], log: [], logN: 0, history: [], winner: null, turn: 0, turnNo: 0, bangUsed: false });
+  s.players.forEach((p, i) => {
+    const sheriff = roles[i] === 'S';
+    Object.assign(p, { role: roles[i], ch: chars[i], dead: false, hand: [], table: [] });
+    p.max = CHARS[p.ch].hp + (sheriff ? 1 : 0);
+    p.hp = p.max;
+    draw(s, p, p.hp);
+  });
+  s.turn = s.players.findIndex(p => p.role === 'S');
+  log(s, `⭐ 보안관은 ${s.players[s.turn].name}!`);
+  beginTurn(s);
+  advance(s);
+  return s;
+}
+
+function beginTurn(s) {
+  const p = s.players[s.turn];
+  s.turnNo++;
+  s.bangUsed = false;
+  log(s, `── ${p.name}의 차례 ──`);
+  s.queue = [{ t: 'dynamite', who: p.id }, { t: 'jail', who: p.id }, { t: 'drawPhase', who: p.id }, { t: 'play', who: p.id }];
+}
+function passTurn(s) { s.turn = nextAlive(s, s.turn); beginTurn(s); }
+
+// ====================== 피해 / 제거 / 승패 ======================
+function damage(s, p, n, by) {
+  p.hp -= n;
+  log(s, `🩸 ${p.name} 생명 -${n} (남은 ${Math.max(0, p.hp)})`);
+  const after = { t: 'hurt', who: p.id, by: by || '', n };
+  if (p.hp <= 0) s.queue.unshift({ t: 'dying', who: p.id, by: by || '' }, after);
+  else s.queue.unshift(after);
+}
+function canSave(s, p) {
+  const beers = beerWorks(s) ? p.hand.filter(c => kind(c) === 'beer').length : 0;
+  const sid = p.ch === 'sid' ? Math.floor((p.hand.length - beers) / 2) : 0;
+  return beers + sid >= 1 - p.hp;
+}
+function eliminate(s, p, byId) {
+  p.dead = true; p.hp = 0;
+  log(s, `💀 ${p.name} 탈락! 정체는 [${ROLE_NAME[p.role]}]`);
+  const cards = [...p.hand, ...p.table];
+  p.hand = []; p.table = [];
+  const sam = alive(s).find(x => x.ch === 'vulture');
+  if (sam && cards.length) { sam.hand.push(...cards); log(s, `🦅 ${sam.name}(벌처 샘)이 카드 ${cards.length}장을 가져갑니다.`); }
+  else s.discard.push(...cards);
+  if (checkEnd(s)) return;
+  const k = byId && find(s, byId);
+  if (k && !k.dead && k.id !== p.id) {
+    if (p.role === 'O') { draw(s, k, 3); log(s, `💵 ${k.name}: 무법자 현상금 카드 3장`); }
+    if (p.role === 'D' && k.role === 'S') {
+      s.discard.push(...k.hand, ...k.table); k.hand = []; k.table = [];
+      log(s, `⚠️ 보안관이 부관을 죽여 모든 카드를 버립니다.`);
+    }
+  }
+}
+function checkEnd(s) {
+  const a = alive(s);
+  const sheriff = s.players.find(p => p.role === 'S');
+  let w = null;
+  if (sheriff.dead) w = a.length === 1 && a[0].role === 'R' ? 'R:' + a[0].id : 'O';
+  else if (!a.some(p => p.role === 'O' || p.role === 'R')) w = 'S';
+  if (!w) return false;
+  s.winner = w; s.status = 'finished'; s.pending = null; s.queue = []; s.store = [];
+  log(s, w === 'S' ? '🏆 보안관 팀 승리!' : w === 'O' ? '🏆 무법자 팀 승리!' : `🏆 배신자 ${find(s, w.slice(2)).name} 단독 승리!`);
+  return true;
+}
+function won(s, p) {
+  if (!s.winner) return false;
+  if (s.winner === 'S') return p.role === 'S' || p.role === 'D';
+  if (s.winner === 'O') return p.role === 'O';
+  return s.winner === 'R:' + p.id;
+}
+
+// ====================== 대기열 처리 ======================
+function suzyCheck(s) {
+  for (const p of s.players) if (!p.dead && p.ch === 'suzy' && !p.hand.length) { draw(s, p, 1); log(s, `✨ ${p.name}(수지) 카드 1장 보충`); }
+}
+function advance(s) {
+  let guard = 0;
+  while (s.status === 'playing' && !s.pending) {
+    if (++guard > 500) throw new Error('진행 오류');
+    // 결투 중이 아닐 때만 수지 능력 확인
+    if (!s.queue.length || s.queue[0].t === 'play') suzyCheck(s);
+    const q = s.queue.shift();
+    if (!q) { passTurn(s); continue; }
+    const p = find(s, q.who);
+    if (!p || (p.dead && q.t !== 'hurt')) {
+      if (s.players[s.turn].dead) passTurn(s);
+      continue;
+    }
+    switch (q.t) {
+      case 'dynamite': {
+        const d = has(p, 'dynamite');
+        if (d === undefined) break;
+        takeFrom(p.table, d);
+        if (flip(s, p, c => c.s === 'S' && c.v >= 2 && c.v <= 9, '다이너마이트')) {
+          s.discard.push(d); log(s, `🧨 ${p.name}에게서 폭발!`); damage(s, p, 3, '');
+        } else {
+          let i = nextAlive(s, s.players.indexOf(p));
+          while (has(s.players[i], 'dynamite') !== undefined) i = nextAlive(s, i);
+          s.players[i].table.push(d); log(s, `🧨 다이너마이트가 ${s.players[i].name}에게 넘어갑니다.`);
+        }
+        break;
+      }
+      case 'jail': {
+        const j = has(p, 'jail');
+        if (j === undefined) break;
+        takeFrom(p.table, j); s.discard.push(j);
+        if (flip(s, p, c => c.s === 'H', '감옥')) log(s, `🔓 ${p.name} 탈옥 성공`);
+        else { log(s, `⛓️ ${p.name}은(는) 차례를 건너뜁니다.`); s.queue = []; }
+        break;
+      }
+      case 'drawPhase': {
+        const others = alive(s).filter(x => x.id !== p.id && x.hand.length);
+        if (p.ch === 'kit') {
+          s.store = [drawOne(s), drawOne(s), drawOne(s)];
+          s.pending = { t: 'kit', who: p.id };
+        } else if ((p.ch === 'jesse' && others.length) || (p.ch === 'pedro' && s.discard.length)) s.pending = { t: p.ch, who: p.id };
+        else if (p.ch === 'blackjack') {
+          draw(s, p, 2);
+          const c = p.hand[p.hand.length - 1];
+          log(s, `🂡 ${p.name}(블랙 잭) 공개: ${cfull(c)}`);
+          if (DECK[c].s === 'H' || DECK[c].s === 'D') draw(s, p, 1);
+        } else draw(s, p, 2);
+        break;
+      }
+      case 'play': s.pending = { t: 'play', who: p.id }; break;
+      case 'shot': {
+        let need = q.need;
+        const barrels = (has(p, 'barrel') !== undefined ? 1 : 0) + (p.ch === 'jourdonnais' ? 1 : 0);
+        for (let i = 0; i < barrels && need > 0; i++) if (flip(s, p, c => c.s === 'H', '술통')) need--;
+        if (need <= 0) log(s, `🛢️ ${p.name}이(가) 술통 뒤에 숨었습니다.`);
+        else s.pending = { t: 'shot', who: p.id, from: q.from, need };
+        break;
+      }
+      case 'indians': s.pending = { t: 'indians', who: p.id, from: q.from }; break;
+      case 'duel': {
+        const other = find(s, q.other);
+        if (other && !other.dead) s.pending = { t: 'duel', who: p.id, other: q.other, starter: q.starter };
+        break;
+      }
+      case 'store': s.pending = { t: 'store', who: p.id }; break;
+      case 'dying':
+        if (p.hp > 0) break;
+        if (canSave(s, p)) s.pending = { t: 'dying', who: p.id, by: q.by };
+        else eliminate(s, p, q.by);
+        break;
+      case 'hurt': {
+        if (p.dead) { if (s.players[s.turn].dead) passTurn(s); break; }
+        if (p.ch === 'bart') { draw(s, p, q.n); log(s, `✨ ${p.name}(바트) 카드 ${q.n}장`); }
+        const by = q.by && find(s, q.by);
+        if (p.ch === 'gringo' && by && !by.dead && by.id !== p.id) {
+          for (let i = 0; i < q.n && by.hand.length; i++) { p.hand.push(by.hand.splice(rand(by.hand.length), 1)[0]); log(s, `✨ ${p.name}(엘 그링고)이 ${by.name}의 카드를 가져감`); }
+        }
+        break;
+      }
+    }
+  }
+}
+
+// ====================== 사용 가능 여부 ======================
+// 카드를 낼 때 고를 수 있는 대상. null = 대상 불필요, 빈 배열 = 대상 없음
+function targetsFor(s, p, c, as) {
+  const k = as || kind(c);
+  const others = alive(s).filter(x => x.id !== p.id);
+  if (k === 'bang') return others.filter(x => distance(s, p, x) <= weaponRange(p));
+  if (k === 'panic') return alive(s).filter(x => x.id === p.id ? x.table.length : distance(s, p, x) <= 1 && (x.hand.length || x.table.length));
+  if (k === 'catbalou') return alive(s).filter(x => x.id === p.id ? x.table.length : x.hand.length || x.table.length);
+  if (k === 'duel') return others;
+  if (k === 'jail') return others.filter(x => x.role !== 'S' && has(x, 'jail') === undefined);
+  return null;
+}
+// 이 카드를 '무엇으로' 낼 수 있는지
+function playKind(s, p, c) {
+  const k = kind(c);
+  if (k === 'missed') return p.ch === 'calamity' ? 'bang' : null;
+  return k;
+}
+function whyNot(s, p, c) {
+  const k = playKind(s, p, c);
+  if (!k) return '빗나감!은 총을 맞을 때만 씁니다';
+  if (k === 'bang' && s.bangUsed && !unlimitedBang(p)) return '뱅!은 한 차례에 한 장만';
+  if (k === 'beer' && !beerWorks(s)) return '2명만 남으면 맥주는 효과가 없습니다';
+  if (k === 'beer' && p.hp >= p.max) return '생명이 가득 찼습니다';
+  if (CARD_INFO[k].blue && k !== 'jail' && !CARD_INFO[k].range && has(p, k) !== undefined) return '같은 카드가 이미 앞에 있습니다';
+  if (CARD_INFO[k].range && has(p, k) !== undefined) return '같은 무기를 이미 들고 있습니다';
+  const t = targetsFor(s, p, c, k);
+  if (t && !t.length) return k === 'bang' ? '사거리 안에 대상이 없습니다' : '대상이 없습니다';
+  return '';
+}
+
+// ====================== 행동 적용 ======================
+function heal(s, p, n) { p.hp = Math.min(p.max, p.hp + n); }
+
+function applyAction(s, id, a) {
+  if (s.status !== 'playing') throw new Error('게임 중이 아닙니다');
+  const p = find(s, id);
+  if (!p || p.dead) throw new Error('행동할 수 없습니다');
+  const q = s.pending;
+
+  // 시드 케첨: 자기 차례 행동 중이거나 죽기 직전, 또는 반응 중에도 사용
+  if (a.t === 'sid') {
+    if (p.ch !== 'sid' || a.cards.length !== 2 || a.cards[0] === a.cards[1]) throw new Error('카드 2장을 고르세요');
+    if (p.hp >= p.max) throw new Error('생명이 가득 찼습니다');
+    a.cards.forEach(c => discardHand(s, p, c));
+    heal(s, p, 1);
+    log(s, `✨ ${p.name}(시드) 카드 2장으로 생명 +1`);
+    if (q && q.t === 'dying' && q.who === id) { if (p.hp > 0) s.pending = null; else if (!canSave(s, p)) { s.pending = null; eliminate(s, p, q.by); } }
+    if (q && q.t === 'discard' && q.who === id && p.hand.length <= p.hp) s.pending = null, s.queue = [];
+    if (s.pending === null) advance(s); else suzyCheck(s);
+    return s;
+  }
+  if (!q || q.who !== id) throw new Error('지금은 당신 차례가 아닙니다');
+
+  switch (q.t) {
+    case 'play': {
+      if (a.t === 'end') {
+        if (p.hand.length > p.hp) s.pending = { t: 'discard', who: id };
+        else { s.pending = null; s.queue = []; }
+        break;
+      }
+      if (a.t !== 'play') throw new Error('잘못된 행동');
+      const c = a.card;
+      if (!p.hand.includes(c)) throw new Error('그 카드가 없습니다');
+      const err = whyNot(s, p, c);
+      if (err) throw new Error(err);
+      const k = playKind(s, p, c);
+      const targets = targetsFor(s, p, c, k);
+      let t = null;
+      if (targets) {
+        t = targets.find(x => x.id === a.target);
+        if (!t) throw new Error('대상을 고를 수 없습니다');
+      }
+      // 강탈/캣 벌로우: 가져올 카드를 먼저 확인
+      if (k === 'panic' || k === 'catbalou') {
+        const fromHand = a.pick === undefined || a.pick === null || a.pick < 0;
+        if (fromHand && (t.id === id || !t.hand.length)) throw new Error('가져올 카드를 고르세요');
+        if (!fromHand && !t.table.includes(a.pick)) throw new Error('그 카드가 없습니다');
+      }
+      takeFrom(p.hand, c);
+      log(s, `${CARD_INFO[k].e} ${p.name}: ${cfull(c)}${kind(c) !== k ? ` → ${CARD_INFO[k].n}` : ''}${t && t.id !== id ? ` → ${t.name}` : ''}`);
+      if (CARD_INFO[k].blue) {
+        if (k === 'jail') { t.table.push(c); note(s, id, t.id, 'jail'); }
+        else {
+          if (CARD_INFO[k].range) {
+            const old = p.table.find(x => CARD_INFO[kind(x)].range);
+            if (old !== undefined) s.discard.push(takeFrom(p.table, old));
+          }
+          p.table.push(c);
+        }
+        break;
+      }
+      s.discard.push(c);
+      const order = []; // 나 다음부터 시계방향
+      for (let i = nextAlive(s, s.turn); i !== s.turn; i = nextAlive(s, i)) order.push(s.players[i]);
+      const first = tasks => { s.pending = null; s.queue.unshift(...tasks); s.queue.splice(tasks.length, 0, { t: 'play', who: id }); };
+      // 처리 후 다시 내 행동으로 돌아온다
+      switch (k) {
+        case 'bang':
+          s.bangUsed = true; note(s, id, t.id, 'bang');
+          first([{ t: 'shot', who: t.id, from: id, need: p.ch === 'slab' ? 2 : 1 }]); break;
+        case 'gatling': note(s, id, '', 'gatling'); first(order.map(x => ({ t: 'shot', who: x.id, from: id, need: 1 }))); break;
+        case 'indians': note(s, id, '', 'indians'); first(order.map(x => ({ t: 'indians', who: x.id, from: id }))); break;
+        case 'duel': note(s, id, t.id, 'duel'); first([{ t: 'duel', who: t.id, other: id, starter: id }]); break;
+        case 'panic': case 'catbalou': {
+          let got;
+          if (a.pick === undefined || a.pick === null || a.pick < 0) got = t.hand.splice(rand(t.hand.length), 1)[0];
+          else got = takeFrom(t.table, a.pick);
+          const friendly = a.pick >= 0 && (kind(got) === 'jail' || kind(got) === 'dynamite');
+          if (t.id !== id) note(s, id, t.id, friendly ? 'help' : k);
+          if (k === 'panic') p.hand.push(got); else s.discard.push(got);
+          log(s, a.pick >= 0 ? `   ${t.name}의 ${cname(got)} ${k === 'panic' ? '가져감' : '버림'}` : `   ${t.name}의 손패 1장 ${k === 'panic' ? '가져감' : `버림: ${cname(got)}`}`);
+          break;
+        }
+        case 'beer': heal(s, p, 1); break;
+        case 'saloon':
+          alive(s).forEach(x => { if (x.id !== id && x.hp < x.max) note(s, id, x.id, 'saloon'); heal(s, x, 1); }); break;
+        case 'stagecoach': draw(s, p, 2); break;
+        case 'wellsfargo': draw(s, p, 3); break;
+        case 'store':
+          s.store = alive(s).map(() => drawOne(s));
+          first([{ t: 'store', who: id }, ...order.map(x => ({ t: 'store', who: x.id }))]); break;
+      }
+      suzyCheck(s);
+      break;
+    }
+    case 'discard': {
+      if (a.t !== 'discard') throw new Error('카드를 버려야 합니다');
+      const over = p.hand.length - p.hp;
+      if (a.cards.length !== over || new Set(a.cards).size !== over) throw new Error(`${over}장을 버리세요`);
+      a.cards.forEach(c => discardHand(s, p, c));
+      log(s, `🗑️ ${p.name}: ${over}장 버림`);
+      s.pending = null; s.queue = [];
+      break;
+    }
+    case 'shot': {
+      s.pending = null;
+      if (a.t === 'respond') {
+        if (a.cards.length !== q.need || new Set(a.cards).size !== q.need) { s.pending = q; throw new Error(`빗나감! ${q.need}장이 필요합니다`); }
+        if (!a.cards.every(c => p.hand.includes(c) && isMissed(p, c))) { s.pending = q; throw new Error('빗나감!만 낼 수 있습니다'); }
+        a.cards.forEach(c => discardHand(s, p, c));
+        log(s, `💨 ${p.name}: 빗나감!`);
+        suzyCheck(s);
+      } else damage(s, p, 1, q.from);
+      break;
+    }
+    case 'indians': case 'duel': {
+      if (a.t === 'respond') {
+        const c = a.cards[0];
+        if (!p.hand.includes(c) || !isBang(p, c)) throw new Error('뱅!만 낼 수 있습니다');
+        discardHand(s, p, c);
+        log(s, `💥 ${p.name}: ${cname(c)} 버림`);
+        s.pending = null;
+        if (q.t === 'duel') s.queue.unshift({ t: 'duel', who: q.other, other: id, starter: q.starter });
+      } else {
+        s.pending = null;
+        // 결투를 건 사람이 지면 가해자 없음
+        damage(s, p, 1, q.t === 'duel' ? (id === q.starter ? '' : q.starter) : q.from);
+      }
+      break;
+    }
+    case 'dying': {
+      if (a.t === 'beer') {
+        if (!p.hand.includes(a.card) || kind(a.card) !== 'beer' || !beerWorks(s)) throw new Error('맥주를 쓸 수 없습니다');
+        discardHand(s, p, a.card); heal(s, p, 1);
+        log(s, `🍺 ${p.name}: 맥주로 버팁니다!`);
+        if (p.hp > 0) s.pending = null;
+        else if (!canSave(s, p)) { s.pending = null; eliminate(s, p, q.by); }
+      } else { s.pending = null; eliminate(s, p, q.by); }
+      if (!s.pending && s.status === 'playing' && s.players[s.turn].dead) { passTurn(s); }
+      break;
+    }
+    case 'store': {
+      if (a.t !== 'pick') throw new Error('카드를 고르세요');
+      p.hand.push(takeFrom(s.store, a.card));
+      log(s, `🏪 ${p.name}: ${cname(a.card)} 선택`);
+      s.pending = null;
+      break;
+    }
+    case 'kit': {
+      if (a.t !== 'kit' || a.cards.length !== 2 || a.cards[0] === a.cards[1]) throw new Error('2장을 고르세요');
+      a.cards.forEach(c => p.hand.push(takeFrom(s.store, c)));
+      s.deck.push(...s.store); s.store = [];
+      s.pending = null;
+      break;
+    }
+    case 'jesse': {
+      if (a.t !== 'jesse') throw new Error('대상을 고르세요');
+      if (a.target) {
+        const t = find(s, a.target);
+        if (!t || t.dead || t.id === id || !t.hand.length) throw new Error('대상을 고를 수 없습니다');
+        p.hand.push(t.hand.splice(rand(t.hand.length), 1)[0]);
+        log(s, `✨ ${p.name}(제시)이 ${t.name}의 손에서 1장`);
+        note(s, id, t.id, 'jesse');
+        draw(s, p, 1);
+      } else draw(s, p, 2);
+      s.pending = null; suzyCheck(s);
+      break;
+    }
+    case 'pedro': {
+      if (a.t !== 'pedro') throw new Error('선택하세요');
+      if (a.discard) { const c = s.discard.pop(); p.hand.push(c); log(s, `✨ ${p.name}(페드로)이 버린 더미에서 ${cname(c)}`); draw(s, p, 1); }
+      else draw(s, p, 2);
+      s.pending = null;
+      break;
+    }
+  }
+  if (!s.pending) advance(s);
+  return s;
+}
+
+// 지금 행동해야 하는 사람
+const actorOf = s => (s.status === 'playing' && s.pending ? s.pending.who : null);
+// ====================== AI ======================
+// 남의 손패와 정체(보안관·탈락자 제외)는 절대 읽지 않는다.
+// 행동 기록을 보고 가능한 모든 역할 배치의 확률을 계산한다.
+
+// 역할 r1 이 역할 r2 를 공격할 법한 정도
+const HOSTILE = {
+  S: { S: .05, D: .2,  O: .95, R: .6 },
+  D: { S: .02, D: .15, O: .95, R: .55 },
+  O: { S: .97, D: .75, O: .1,  R: .35 },
+  R: { S: .2,  D: .65, O: .65, R: .45 }
+};
+const EVIDENCE = { bang: 1, duel: .7, jail: .9, panic: .55, catbalou: .55, jesse: .25 };
+let AI_W = { evidence: 1.4, kill: 1.6, low: .5, risk: 1, thresh: .12 };
+
+function beliefs(s, meId) {
+  const known = {}, unknown = [];
+  const pool = ROLE_SETS[s.players.length].split('');
+  for (const p of s.players) {
+    if (p.id === meId || p.dead || p.role === 'S') { known[p.id] = p.role; pool.splice(pool.indexOf(p.role), 1); }
+    else unknown.push(p.id);
+  }
+  const prob = {};
+  s.players.forEach(p => { prob[p.id] = { S: 0, D: 0, O: 0, R: 0 }; if (known[p.id]) prob[p.id][known[p.id]] = 1; });
+  if (!unknown.length) return prob;
+  pool.sort();
+  const rel = s.history.filter(h => h.t && (EVIDENCE[h.k] || h.k === 'help' || h.k === 'saloon') && (!known[h.f] || !known[h.t]));
+  const assign = {};
+  let total = 0;
+  const used = new Array(pool.length).fill(false);
+  const acc = unknown.map(() => ({ S: 0, D: 0, O: 0, R: 0 }));
+  (function rec(i) {
+    if (i === unknown.length) {
+      let logL = 0;
+      for (const h of rel) {
+        const a = known[h.f] || assign[h.f], b = known[h.t] || assign[h.t];
+        const pr = HOSTILE[a][b];
+        if (h.k === 'help') logL += Math.log(1.05 - pr) * .7;
+        else if (h.k === 'saloon') continue;
+        else logL += Math.log(pr) * EVIDENCE[h.k] * (a === 'S' ? .3 : 1) * AI_W.evidence;
+      }
+      const L = Math.exp(logL);
+      total += L;
+      unknown.forEach((id, k) => { acc[k][assign[id]] += L; });
+      return;
+    }
+    let last = '';
+    for (let j = 0; j < pool.length; j++) {
+      if (used[j] || pool[j] === last) continue;
+      used[j] = true; last = pool[j]; assign[unknown[i]] = pool[j];
+      rec(i + 1);
+      used[j] = false;
+    }
+  })(0);
+  unknown.forEach((id, k) => { for (const r in acc[k]) prob[id][r] = acc[k][r] / total; });
+  return prob;
+}
+
+// 상대를 다치게 하는 것이 나에게 얼마나 좋은지 (+면 적, -면 아군)
+function attitudes(s, me) {
+  const prob = beliefs(s, me.id);
+  const a = alive(s);
+  const sheriff = s.players.find(p => p.role === 'S');
+  // 알려진/추정 전력
+  let law = 0, outlaw = 0;
+  for (const p of a) {
+    if (p.id === me.id) continue;
+    const power = p.hp + p.hand.length * .4 + p.table.length * .4;
+    law += (prob[p.id].S + prob[p.id].D) * power;
+    outlaw += prob[p.id].O * power;
+  }
+  const att = {};
+  for (const p of a) {
+    if (p.id === me.id) continue;
+    const pr = prob[p.id];
+    let v;
+    if (me.role === 'S') v = pr.O * 1 + pr.R * (a.length > 3 ? .55 : 1) - pr.D * 1.3;
+    else if (me.role === 'D') v = pr.S * -5 + pr.O * 1 + pr.R * (a.length > 3 ? .55 : 1) - pr.D * .9;
+    else if (me.role === 'O') v = pr.S * 1.5 + pr.D * .95 - pr.O * 1 + pr.R * .25;
+    else {
+      // 배신자: 보안관과 1:1 이 될 때까지 보안관을 살려 두고 균형 유지
+      if (p.role === 'S') v = a.length === 2 ? 3 : (p.hp <= 2 ? -3 : (outlaw < law * .5 ? .15 : -.8));
+      else {
+        const lawStrong = law - (sheriff.hp * .6) > outlaw;
+        v = pr.D * (lawStrong ? 1.1 : .35) + pr.O * (lawStrong ? .45 : 1.1) + pr.R * .8;
+      }
+    }
+    att[p.id] = v;
+  }
+  return { att, prob };
+}
+
+const KEEP = { beer: 8, missed: 6.5, wellsfargo: 9, stagecoach: 8.5, barrel: 6, mustang: 5.5, scope: 5, bang: 5.2, panic: 6.2, catbalou: 5.8, duel: 4, indians: 4.5, gatling: 7, store: 3.5, saloon: 2.5, jail: 5, dynamite: 1, volcanic: 4.2, schofield: 3.2, remington: 3.6, carabine: 3.8, winchester: 3.9 };
+function keepValue(p, c) {
+  const k = kind(c);
+  let v = KEEP[k];
+  if (k === 'beer' && p.hp <= 2) v += 4;
+  if (p.ch === 'calamity' && (k === 'bang' || k === 'missed')) v += 1;
+  if (CARD_INFO[k].range && (has(p, k) !== undefined || CARD_INFO[k].range <= weaponRange(p))) v = 1;
+  if (CARD_INFO[k].blue && !CARD_INFO[k].range && k !== 'jail' && has(p, k) !== undefined) v = .8;
+  if (k === 'bang' && p.hand.filter(x => kind(x) === 'bang').length > 2) v -= 1.5;
+  return v;
+}
+const sortByValue = (p, cards) => [...cards].sort((a, b) => keepValue(p, b) - keepValue(p, a));
+
+// 한 대를 맞혔을 때의 가치
+function hitValue(s, me, t, att) {
+  let v = att[t.id];
+  if (v > 0) {
+    v *= 1 + (t.hp === 1 ? AI_W.kill : t.hp === 2 ? AI_W.low : 0);
+    if (t.hp === 1) v += .5 + (t.ch === 'vulture' ? .3 : 0);
+    if (t.ch === 'gringo' && t.hp > 1) v -= .25;
+    if (t.ch === 'bart' && t.hp > 1) v -= .2;
+  } else v *= 1 + (t.hp === 1 ? 2 : t.hp === 2 ? .7 : 0);
+  return v;
+}
+const dodgeChance = t => {
+  let miss = 1;
+  if (has(t, 'barrel') !== undefined) miss *= .75;
+  if (t.ch === 'jourdonnais') miss *= .75;
+  const m = Math.min(.8, t.hand.length * (t.ch === 'calamity' ? .3 : .16));
+  return 1 - miss * (1 - m);
+};
+// 내가 생명 1을 잃는 부담
+const selfCost = (s, me) => AI_W.risk * (me.hp <= 1 ? 3.5 : me.hp === 2 ? 1.5 : .8) * (me.role === 'S' ? 1.4 : 1);
+
+// 내 차례에 낼 수 있는 모든 선택지를 점수화
+function playOptions(s, me) {
+  const { att } = attitudes(s, me);
+  const others = alive(s).filter(x => x.id !== me.id);
+  const out = [];
+  const add = (score, card, target, pick) => out.push({ score, action: { t: 'play', card, target: target ? target.id : undefined, pick } });
+  const bangs = me.hand.filter(c => isBang(me, c)).length;
+  const seen = new Set();
+  for (const c of me.hand) {
+    if (whyNot(s, me, c)) continue;
+    const k = playKind(s, me, c);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const targets = targetsFor(s, me, c, k) || [];
+    // 자넷은 빗나감!을 아낄지 고려
+    const keepPenalty = kind(c) === 'missed' ? .3 : 0;
+    switch (k) {
+      case 'stagecoach': case 'wellsfargo': add(20, c); break;
+      case 'beer': if (!(me.role === 'R' && alive(s).length === 3 && me.hp > 2)) add(me.hp <= 2 ? 15 : 7, c); break;
+      case 'store': add(2.2 - (others.filter(x => att[x.id] > .3).length > others.length / 2 ? 1.2 : 0), c); break;
+      case 'saloon': {
+        let v = me.hp < me.max ? 1.2 : 0;
+        for (const x of others) if (x.hp < x.max) v -= att[x.id] * (x.hp === 1 ? 1.3 : .6);
+        add(v, c); break;
+      }
+      case 'barrel': add(9, c); break;
+      case 'mustang': add(8.5, c); break;
+      case 'scope': add(8, c); break;
+      case 'volcanic': case 'schofield': case 'remington': case 'carabine': case 'winchester': {
+        const range = CARD_INFO[k].range, cur = weaponRange(me);
+        const best = r => Math.max(0, ...others.filter(x => distance(s, me, x) <= r).map(x => att[x.id]));
+        let v = (best(range) - best(cur)) * 5;
+        if (k === 'volcanic') v = bangs >= 2 && best(1) > .3 ? 7 : (cur === 1 && best(1) > 0 ? .5 : -1);
+        else if (range > cur) v += .4 + (range - cur) * .15;
+        else v -= 1;
+        add(v, c); break;
+      }
+      case 'bang':
+        for (const t of targets) {
+          const dodge = me.ch === 'slab' ? dodgeChance(t) * .45 : dodgeChance(t);
+          let v = hitValue(s, me, t, att) * (1.15 - dodge * .6) - keepPenalty;
+          if (t.hp === 1 && att[t.id] > .5 && me.role !== 'S') v += .3;
+          add(v * 2, c, t);
+        }
+        break;
+      case 'gatling': {
+        let v = 0;
+        for (const t of others) v += hitValue(s, me, t, att) * (1 - dodgeChance(t) * .7);
+        add(v * 1.6, c); break;
+      }
+      case 'indians': {
+        let v = 0;
+        for (const t of others) v += hitValue(s, me, t, att) * (1 - Math.min(.75, t.hand.length * .2));
+        add(v * 1.5, c); break;
+      }
+      case 'duel':
+        for (const t of targets) {
+          const theirs = t.hand.length * .27;
+          const mine = bangs - (isBang(me, c) ? 1 : 0);
+          let win = 1 / (1 + Math.exp((theirs - mine - .35) * 2.2));
+          if (!t.hand.length) win = 1;
+          // 부관은 보안관과의 결투에서 물러난다 → 보안관에게 걸지 않음
+          add((win * hitValue(s, me, t, att) - (1 - win) * selfCost(s, me)) * 2, c, t);
+        }
+        break;
+      case 'panic': case 'catbalou':
+        for (const t of targets) {
+          const a = t.id === me.id ? -1.5 : att[t.id];
+          const gain = k === 'panic' ? 1.35 : 1;
+          if (t.id !== me.id && t.hand.length) add((a * (t.hand.length <= 2 ? 1.1 : .8) + (k === 'panic' && a > -.1 ? .25 : 0)) * gain, c, t, -1);
+          for (const x of t.table) {
+            const xk = kind(x);
+            let v;
+            if (xk === 'jail') v = t.id === me.id ? 6 : -a * 2.2;
+            else if (xk === 'dynamite') v = t.id === me.id ? 5 : (nextAlive(s, s.turn) === s.players.indexOf(t) ? -a * 1.5 : 0);
+            else if (t.id === me.id) continue;
+            else v = a * ({ barrel: 1.7, mustang: 1.2, scope: 1, volcanic: 1.5 }[xk] || (CARD_INFO[xk].range > 2 ? 1.3 : .8)) * gain;
+            add(v * 1.2, c, t, x);
+          }
+        }
+        break;
+      case 'jail':
+        for (const t of targets) add(att[t.id] * (1.6 + t.hand.length * .1), c, t);
+        break;
+      case 'dynamite': {
+        if (me.role === 'S') break;
+        const mean = others.reduce((sum, x) => sum + att[x.id], 0) / others.length;
+        add(me.role === 'O' ? .6 + mean : mean - .2, c);
+        break;
+      }
+    }
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+
+// 지금 필요한 결정을 하나 돌려준다
+function aiDecide(s, id) {
+  const me = find(s, id), q = s.pending;
+  // 시드 케첨
+  if (me.ch === 'sid' && me.hp < me.max && me.hand.length >= 2 && (q.t === 'dying' || (q.t === 'play' && (me.hp <= 2 || me.hand.length > me.hp + 1)))) {
+    const low = sortByValue(me, me.hand).slice(-2);
+    const beer = me.hand.find(c => kind(c) === 'beer');
+    if (q.t === 'dying' && !(beer !== undefined && beerWorks(s))) return { t: 'sid', cards: low };
+    if (q.t === 'play' && (me.hand.length > me.hp || me.hp === 1) && low.every(c => keepValue(me, c) < 6.5)) return { t: 'sid', cards: low };
+  }
+  switch (q.t) {
+    case 'play': {
+      const best = playOptions(s, me)[0];
+      if (best && best.score > AI_W.thresh) return best.action;
+      return { t: 'end' };
+    }
+    case 'discard': return { t: 'discard', cards: sortByValue(me, me.hand).slice(-(me.hand.length - me.hp)) };
+    case 'shot': {
+      const m = me.hand.filter(c => isMissed(me, c)).sort((a, b) => (kind(a) === 'missed' ? 0 : 1) - (kind(b) === 'missed' ? 0 : 1));
+      return m.length >= q.need ? { t: 'respond', cards: m.slice(0, q.need) } : { t: 'take' };
+    }
+    case 'indians': case 'duel': {
+      const c = me.hand.filter(x => isBang(me, x)).sort((a, b) => (kind(a) === 'bang' ? 0 : 1) - (kind(b) === 'bang' ? 0 : 1))[0];
+      // 부관은 보안관을 다치게 하지 않으려 결투에서 져 준다
+      if (q.t === 'duel' && me.role === 'D' && find(s, q.other).role === 'S' && me.hp > 1) return { t: 'take' };
+      return c === undefined ? { t: 'take' } : { t: 'respond', cards: [c] };
+    }
+    case 'dying': {
+      const beer = me.hand.find(c => kind(c) === 'beer');
+      return beer !== undefined && beerWorks(s) ? { t: 'beer', card: beer } : { t: 'take' };
+    }
+    case 'store': return { t: 'pick', card: sortByValue(me, s.store)[0] };
+    case 'kit': return { t: 'kit', cards: sortByValue(me, s.store).slice(0, 2) };
+    case 'jesse': {
+      const { att } = attitudes(s, me);
+      const t = alive(s).filter(x => x.id !== id && x.hand.length && att[x.id] > .35).sort((a, b) => att[b.id] / b.hand.length - att[a.id] / a.hand.length)[0];
+      return { t: 'jesse', target: t ? t.id : '' };
+    }
+    case 'pedro': return { t: 'pedro', discard: keepValue(me, s.discard[s.discard.length - 1]) >= 5.5 };
+  }
+}
+
+</script>
+
+<script type="module">
+const firebaseConfig = {
+  apiKey: "AIzaSyBp7Cjn0fytFgWeu5fdJx_Ts3Xrg9KysD0",
+  authDomain: "uno-game-17659.firebaseapp.com",
+  projectId: "uno-game-17659",
+  storageBucket: "uno-game-17659.firebasestorage.app",
+  messagingSenderId: "632338956376",
+  appId: "1:632338956376:web:5bd0c2632529e8fbe30a2d",
+  measurementId: "G-2K73H4NRHX"
+};
+const COLLECTION = 'bang_rooms';
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ROLE_GOAL = {
+  S: '무법자와 배신자를 모두 쓰러뜨리세요.',
+  D: '보안관을 지키고 무법자와 배신자를 쓰러뜨리세요.',
+  O: '보안관을 쓰러뜨리세요.',
+  R: '마지막까지 혼자 살아남으세요. 보안관은 맨 마지막에 쓰러뜨려야 합니다.'
+};
+
+let fs = null, db = null, authUid = null;
+let state = null, offline = false, roomCode = null, unsub = null, myId = 'me';
+let sel = [], sidMode = false, busy = false, botTimer = null, stuckTimer = null, token = 0, seenGame = 0, selKey = '';
+
+(async function connect() {
+  try {
+    const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    const [app, auth, store] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(`${base}firebase-${n}.js`)));
+    const a = app.initializeApp(firebaseConfig);
+    const cred = await auth.signInAnonymously(auth.getAuth(a));
+    fs = store; db = store.getFirestore(a); authUid = cred.user.uid;
+    $('netText').textContent = '🟢 온라인 연결됨';
+  } catch (e) { console.warn(e); $('netText').textContent = '🔴 온라인 연결 실패 (혼자 하기는 가능)'; }
+})();
+
+$('nick').value = (() => { try { return localStorage.getItem('bg_nick'); } catch { return null; } })() || '총잡이' + (100 + rand(900));
+function nick() { const n = $('nick').value.trim() || '총잡이'; try { localStorage.setItem('bg_nick', n); } catch {} return n; }
+const roleCount = n => ['S', 'D', 'O', 'R'].map(r => [r, ROLE_SETS[n].split(r).length - 1]).filter(x => x[1]).map(x => `${ROLE_NAME[x[0]]} ${x[1]}`).join(' · ');
+function showRoleInfo() { const n = +$('count').value; $('roleInfo').textContent = roleCount(n) + (n === 8 ? ' (8인은 확장판 규칙: 배신자는 각자 승리)' : ''); }
+$('count').onchange = showRoleInfo; showRoleInfo();
+
+const show = id => document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+const ref = code => fs.doc(db, COLLECTION, code);
+const clean = s => JSON.parse(JSON.stringify(s));
+const BOT_NAMES = ['🤖 텍스', '🤖 모건', '🤖 클린트', '🤖 애니', '🤖 듀크', '🤖 벨', '🤖 행크', '🤖 로이'];
+function fillBots(s) {
+  const names = shuffle([...BOT_NAMES]);
+  while (s.players.length < s.maxPlayers) s.players.push({ id: 'bot_' + s.players.length + '_' + rand(1e6), name: names.pop(), isBot: true });
+}
+const newRoom = (code, hostId) => ({ code, hostId, status: 'waiting', maxPlayers: +$('count').value, level: $('level').value, players: [{ id: hostId, name: nick(), isBot: false }], gameNo: 0, seq: 0, updatedAt: Date.now() });
+function begin(s) {
+  fillBots(s);
+  s.players = shuffle(s.players.map(p => ({ id: p.id, name: p.name, isBot: p.isBot })));
+  s.gameNo++;
+  startGame(s);
+}
+
+// ---------- 상태 변경 ----------
+function reset() { clearTimeout(botTimer); clearTimeout(stuckTimer); token++; sel = []; sidMode = false; busy = false; seenGame = 0; selKey = ''; }
+async function mutate(fn, expectSeq) {
+  const run = s => { if (expectSeq !== undefined && s.seq !== expectSeq) return false; fn(s); s.seq++; s.updatedAt = Date.now(); return true; };
+  if (offline) { const s = clean(state); if (run(s)) { state = s; onState(); } }
+  else {
+    const code = roomCode;
+    await fs.runTransaction(db, async tx => {
+      const snap = await tx.get(ref(code));
+      if (!snap.exists()) return;
+      const s = snap.data();
+      if (run(s)) tx.set(ref(code), clean(s));
+    });
+  }
+}
+async function act(action) {
+  if (busy) return;
+  busy = true; sel = []; sidMode = false; $('pickModal').classList.remove('open');
+  try { await mutate(s => applyAction(s, myId, action)); }
+  catch (e) { alert(e.message); }
+  finally { busy = false; render(); }
+}
+function subscribe(code) {
+  reset(); offline = false; roomCode = code; state = null;
+  if (unsub) unsub();
+  unsub = fs.onSnapshot(ref(code), snap => { if (snap.exists()) { state = snap.data(); onState(); } }, e => alert('연결 오류: ' + e.message));
+}
+function onState() {
+  if (state.status !== 'waiting' && state.gameNo !== seenGame) {
+    seenGame = state.gameNo;
+    $('endModal').classList.remove('open');
+    const me = find(state, myId);
+    if (me && state.status === 'playing') {
+      const sheriff = state.players.find(p => p.role === 'S');
+      $('introBody').innerHTML = `<h2>내 정체: <span class="role ${me.role}">${ROLE_NAME[me.role]}</span></h2><div class="sub">${ROLE_GOAL[me.role]}</div>
+        <h3>${CHARS[me.ch].n} ❤️${me.max}</h3><div class="sub">${CHARS[me.ch].d}</div>
+        <div class="sub">보안관: ${esc(sheriff.name)}<br>${roleCount(state.players.length)}</div>`;
+      $('introModal').classList.add('open');
+    }
+  }
+  render();
+  scheduleBot();
+}
+
+// ---------- AI 진행 ----------
+function botMove(s, id) {
+  const best = aiDecide(s, id);
+  // 보통 난이도: 가끔 최선이 아닌 수를 둠
+  if (s.level === 'normal' && s.pending.t === 'play' && best.t === 'play' && Math.random() < .5) {
+    const opts = playOptions(s, find(s, id)).filter(o => o.score > -.3);
+    if (opts.length) return opts[rand(opts.length)].action;
+  }
+  return best;
+}
+function botAct(id, seq) {
+  if (!state || state.seq !== seq) return;
+  mutate(s => {
+    try { applyAction(s, id, botMove(s, id)); }
+    catch (e) { console.warn('AI', e); applyAction(s, id, { t: s.pending.t === 'play' ? 'end' : 'take' }); }
+  }, seq).catch(e => console.warn(e));
+}
+function scheduleBot() {
+  clearTimeout(botTimer); clearTimeout(stuckTimer); token++;
+  if (!state || state.status !== 'playing' || $('introModal').classList.contains('open')) return;
+  const id = actorOf(state);
+  if (!id) return;
+  const p = find(state, id), seq = state.seq;
+  if (p.isBot) {
+    const isHost = offline || state.hostId === myId;
+    const humans = state.players.some(x => !x.isBot && !x.dead);
+    const delay = !humans ? 250 : state.pending.t === 'play' ? 1100 : 700;
+    botTimer = setTimeout(() => botAct(id, seq), isHost ? delay : 10000);
+  } else if (!offline && id !== myId) {
+    stuckTimer = setTimeout(() => {
+      const b = document.createElement('button');
+      b.className = 'btn'; b.textContent = '⏱ 응답 없음: AI가 대신 두기';
+      b.onclick = () => { b.remove(); botAct(id, seq); };
+      $('actions').appendChild(b);
+    }, 60000);
+  }
+}
+
+// ---------- 화면 ----------
+function cardHTML(c, cls = '') {
+  const d = DECK[c], info = CARD_INFO[d.k];
+  return `<button class="card ${info.blue ? 'blue-card' : ''} ${cls}" data-c="${c}"><em>${info.e}</em><b>${info.n}</b><i class="${d.s === 'H' || d.s === 'D' ? 'redsuit' : ''}">${SUIT[d.s]}${val(d.v)}</i></button>`;
+}
+function needsTarget(me, c) { const k = playKind(state, me, c); return k && targetsFor(state, me, c, k) !== null; }
+
+function render() {
+  if (!state) return;
+  if (state.status === 'waiting') return renderWaiting();
+  show('game');
+  const me = find(state, myId);
+  if (!me) return;
+  const q = state.pending;
+  const mine = state.status === 'playing' && q && q.who === myId;
+  const key = state.gameNo + ':' + (q ? q.t + q.who : '') + me.hand.join();
+  if (key !== selKey) { selKey = key; sel = []; sidMode = false; }
+  const over = state.status === 'finished';
+  const selCard = mine && q.t === 'play' && !sidMode && sel.length === 1 ? sel[0] : null;
+  const validTargets = selCard !== null && !whyNot(state, me, selCard) && needsTarget(me, selCard)
+    ? targetsFor(state, me, selCard, playKind(state, me, selCard)).map(p => p.id)
+    : mine && q.t === 'jesse' ? alive(state).filter(p => p.id !== myId && p.hand.length).map(p => p.id) : [];
+
+  $('title').textContent = `${offline ? '🤖 AI 대전' : '방 ' + state.code} · 더미 ${state.deck.length}장`;
+  // 내 자리를 첫 번째로 두고 차례 순서대로 표시
+  const my = state.players.indexOf(me);
+  const seats = state.players.map((_, i) => state.players[(my + i) % state.players.length]);
+  $('players').innerHTML = seats.map(p => {
+    const i = state.players.indexOf(p);
+    const known = p.role === 'S' || p.dead || p.id === myId || over;
+    const cls = ['pl', p.id === myId && 'me', p.dead && 'dead', !over && i === state.turn && 'turn', q && q.who === p.id && 'acting', validTargets.includes(p.id) && 'target'].filter(Boolean).join(' ');
+    const dist = p.id !== myId && !p.dead && !me.dead ? `거리 ${distance(state, me, p)} · ` : '';
+    return `<div class="${cls}" data-p="${p.id}">
+      <div class="name"><span>${esc(p.name)}${p.id === myId ? ' (나)' : ''}</span><span class="role ${known ? p.role : ''}">${known ? ROLE_NAME[p.role] : '?'}</span></div>
+      <div data-info="${p.ch}">🤠 ${CHARS[p.ch].n} ⓘ</div>
+      <div>${p.dead ? '💀 탈락' : '❤️'.repeat(Math.max(0, p.hp)) + '🖤'.repeat(Math.max(0, p.max - Math.max(0, p.hp)))}</div>
+      <div>${dist}손패 ${p.hand.length} · 사거리 ${weaponRange(p)}</div>
+      <div class="chips">${p.table.map(c => `<span class="chip">${CARD_INFO[kind(c)].e}${CARD_INFO[kind(c)].n}</span>`).join('')}</div>
+    </div>`;
+  }).join('');
+
+  const showStore = q && (q.t === 'store' || (q.t === 'kit' && mine));
+  $('store').innerHTML = showStore ? state.store.map(c => cardHTML(c, q.t === 'kit' && sel.includes(c) ? 'sel' : '')).join('') : '';
+  const box = $('logBox');
+  if (box.dataset.n !== String(state.logN)) { box.dataset.n = state.logN; box.innerHTML = state.log.map(l => `<div>${esc(l)}</div>`).join(''); box.scrollTop = 1e6; }
+
+  const dimmed = c => mine && !sidMode && (
+    (q.t === 'play' && !!whyNot(state, me, c)) || (q.t === 'shot' && !isMissed(me, c)) ||
+    ((q.t === 'indians' || q.t === 'duel') && !isBang(me, c)) || (q.t === 'dying' && kind(c) !== 'beer'));
+  $('hand').innerHTML = me.hand.map(c => cardHTML(c, `${sel.includes(c) && !(q && q.t === 'kit') ? 'sel' : ''} ${dimmed(c) ? 'dim' : ''}`)).join('');
+
+  const actions = $('actions');
+  actions.innerHTML = '';
+  const button = (text, cls, fn, disabled) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = text; b.disabled = !!disabled; b.onclick = fn; actions.appendChild(b); };
+  let text = '', help = '';
+  const nameOf = id => (find(state, id) || { name: '' }).name;
+
+  if (over) text = '게임 종료';
+  else if (mine) {
+    if (sidMode) {
+      text = '✨ 버릴 카드 2장을 고르세요';
+      button('생명 회복', 'gold', () => act({ t: 'sid', cards: sel }), sel.length !== 2);
+      button('취소', '', () => { sidMode = false; sel = []; render(); });
+    } else if (q.t === 'play') {
+      text = '🔥 내 차례!';
+      if (selCard !== null) {
+        const info = CARD_INFO[kind(selCard)], err = whyNot(state, me, selCard);
+        help = err || (needsTarget(me, selCard) ? `${info.d} → 빨갛게 빛나는 대상을 누르세요` : info.d);
+        if (!err && !needsTarget(me, selCard)) button(`${info.n} 사용`, 'gold', () => act({ t: 'play', card: selCard }));
+      } else help = '카드를 누르면 설명과 대상이 표시됩니다.';
+      button(me.hand.length > me.hp ? `차례 끝 (${me.hand.length - me.hp}장 버리기)` : '차례 끝', 'blue', () => act({ t: 'end' }));
+      button('💡 추천', '', hint);
+    } else if (q.t === 'discard') {
+      const n = me.hand.length - me.hp;
+      text = `🗑️ 손패는 생명(${me.hp})만큼만. ${n}장을 버리세요 (${sel.length}/${n})`;
+      button('버리기', 'gold', () => act({ t: 'discard', cards: sel }), sel.length !== n);
+    } else if (q.t === 'shot') {
+      text = `💥 ${nameOf(q.from)}의 총알! 빗나감 ${q.need}장이 필요해요`;
+      button('💨 피하기', 'gold', () => act({ t: 'respond', cards: sel }), sel.length !== q.need);
+      button('맞기 (-1)', 'red', () => act({ t: 'take' }));
+    } else if (q.t === 'indians' || q.t === 'duel') {
+      text = q.t === 'duel' ? `⚔️ ${nameOf(q.other)}와 결투! 뱅!을 내세요` : `🪶 ${nameOf(q.from)}의 인디언! 뱅!을 버리세요`;
+      button('💥 뱅! 내기', 'gold', () => act({ t: 'respond', cards: sel }), sel.length !== 1);
+      button('맞기 (-1)', 'red', () => act({ t: 'take' }));
+    } else if (q.t === 'dying') {
+      text = '☠️ 쓰러지기 직전입니다!';
+      const beer = me.hand.find(c => kind(c) === 'beer');
+      if (beer !== undefined && beerWorks(state)) button('🍺 맥주 마시기', 'gold', () => act({ t: 'beer', card: beer }));
+      button('포기', 'red', () => act({ t: 'take' }));
+    } else if (q.t === 'store') {
+      text = '🏪 잡화점: 가져갈 카드를 누르세요';
+    } else if (q.t === 'kit') {
+      text = `✨ 위의 3장 중 2장을 고르세요 (${sel.length}/2)`;
+      button('가져오기', 'gold', () => act({ t: 'kit', cards: sel }), sel.length !== 2);
+    } else if (q.t === 'jesse') {
+      text = '✨ 첫 장: 빛나는 사람을 누르거나 더미에서';
+      button('카드 더미에서', 'gold', () => act({ t: 'jesse', target: '' }));
+    } else if (q.t === 'pedro') {
+      const top = state.discard[state.discard.length - 1];
+      text = '✨ 첫 장을 어디서 뽑을까요?';
+      button(`버린 ${cname(top)} 가져오기`, 'gold', () => act({ t: 'pedro', discard: true }));
+      button('카드 더미에서', '', () => act({ t: 'pedro', discard: false }));
+    }
+    if (q.t === 'shot' || q.t === 'indians' || q.t === 'duel') help = sel.length ? '' : '낼 카드를 누른 뒤 버튼을 누르세요.';
+  } else {
+    text = me.dead ? `💀 탈락 — ${nameOf(q.who)}의 행동을 구경 중` : `${nameOf(q.who)}의 ${q.t === 'play' ? '차례' : '선택'}을 기다리는 중`;
+  }
+  // 시드 케첨 능력은 언제든
+  if (!over && !sidMode && !me.dead && me.ch === 'sid' && me.hp < me.max && me.hand.length >= 2 && !(mine && (q.t === 'store' || q.t === 'kit')))
+    button('✨ 2장 버리고 회복', '', () => { sidMode = true; sel = []; render(); });
+  $('status').innerHTML = esc(text) + (help ? `<small>${esc(help)}</small>` : '');
+
+  $('endModal').classList.toggle('open', over);
+  if (over) {
+    $('endTitle').textContent = won(state, me) ? '🏆 승리!' : '💀 패배';
+    $('endSub').textContent = state.log[state.log.length - 1];
+    $('endList').innerHTML = state.players.map(p => `<li><span>${won(state, p) ? '🏆 ' : ''}${esc(p.name)} · ${CHARS[p.ch].n}</span><span class="role ${p.role}">${ROLE_NAME[p.role]}</span></li>`).join('');
+    const host = offline || state.hostId === myId;
+    $('againBtn').disabled = !host;
+    $('againBtn').textContent = host ? '다시 하기' : '방장을 기다리는 중';
+    ['introModal', 'pickModal'].forEach(m => $(m).classList.remove('open'));
+  }
+}
+function renderWaiting() {
+  show('waiting');
+  $('endModal').classList.remove('open');
+  $('codeBox').textContent = state.code;
+  $('waitList').innerHTML = state.players.map(p => `<li><span>${esc(p.name)}${p.id === myId ? ' (나)' : ''}</span><span>${p.id === state.hostId ? '방장' : '참가자'}</span></li>`).join('') + `<li><span>${state.players.length} / ${state.maxPlayers}명</span></li>`;
+  $('startBtn').style.display = state.hostId === myId ? '' : 'none';
+}
+
+// ---------- 입력 ----------
+$('hand').addEventListener('click', e => {
+  const el = e.target.closest('.card');
+  const me = state && find(state, myId);
+  if (!el || !me || state.status !== 'playing') return;
+  const c = +el.dataset.c, q = state.pending;
+  const mine = q.who === myId;
+  if (sidMode) toggle(c, 2);
+  else if (!mine) { $('status').innerHTML = `<small>${esc(CARD_INFO[kind(c)].n + ': ' + CARD_INFO[kind(c)].d)}</small>`; return; }
+  else if (q.t === 'discard') toggle(c, me.hand.length - me.hp);
+  else if (q.t === 'shot') { if (isMissed(me, c)) toggle(c, q.need); }
+  else if (q.t === 'indians' || q.t === 'duel') { if (isBang(me, c)) toggle(c, 1); }
+  else if (q.t === 'play') sel = sel[0] === c ? [] : [c];
+  render();
+});
+function toggle(c, max) {
+  if (sel.includes(c)) sel = sel.filter(x => x !== c);
+  else { sel.push(c); if (sel.length > max) sel.shift(); }
+}
+$('store').addEventListener('click', e => {
+  const el = e.target.closest('.card');
+  if (!el || !state.pending || state.pending.who !== myId) return;
+  const c = +el.dataset.c;
+  if (state.pending.t === 'store') act({ t: 'pick', card: c });
+  else { toggle(c, 2); render(); }
+});
+$('players').addEventListener('click', e => {
+  const pl = e.target.closest('.pl');
+  if (!pl) return;
+  const id = pl.dataset.p;
+  if (!pl.classList.contains('target')) {
+    const p = find(state, id), ch = CHARS[p.ch];
+    $('pickTitle').textContent = `${ch.n} (기본 생명 ${ch.hp})`;
+    $('pickList').innerHTML = `<div class="sub">${ch.d}</div>` + p.table.map(c => `<div class="sub">${CARD_INFO[kind(c)].e} <b>${cfull(c)}</b> — ${CARD_INFO[kind(c)].d}</div>`).join('');
+    $('pickModal').classList.add('open');
+    return;
+  }
+  if (state.pending.t === 'jesse') return act({ t: 'jesse', target: id });
+  const me = find(state, myId), card = sel[0], k = playKind(state, me, card);
+  if (k !== 'panic' && k !== 'catbalou') return act({ t: 'play', card, target: id });
+  const t = find(state, id);
+  const choices = [];
+  if (id !== myId && t.hand.length) choices.push({ label: `손패에서 무작위 1장 (${t.hand.length}장)`, pick: -1 });
+  t.table.forEach(c => choices.push({ label: `${CARD_INFO[kind(c)].e} ${cfull(c)}`, pick: c }));
+  if (choices.length === 1) return act({ t: 'play', card, target: id, pick: choices[0].pick });
+  $('pickTitle').textContent = `${t.name}에게서 ${k === 'panic' ? '가져올' : '버리게 할'} 카드`;
+  $('pickList').innerHTML = '';
+  choices.forEach(ch => {
+    const b = document.createElement('button');
+    b.className = 'btn full'; b.textContent = ch.label;
+    b.onclick = () => act({ t: 'play', card, target: id, pick: ch.pick });
+    $('pickList').appendChild(b);
+  });
+  $('pickModal').classList.add('open');
+});
+function hint() {
+  const me = find(state, myId);
+  const a = aiDecide(state, myId);
+  let msg;
+  if (a.t === 'play') {
+    sel = [a.card]; render();
+    const t = a.target && find(state, a.target);
+    msg = `💡 ${cname(a.card)}${t ? ' → ' + t.name : ''}${a.pick >= 0 ? ` (${cname(a.pick)})` : a.pick === -1 ? ' (손패)' : ''}`;
+  } else if (a.t === 'sid') msg = '💡 카드 2장을 버리고 회복하세요';
+  else msg = '💡 이번엔 차례를 끝내는 게 좋겠어요';
+  // AI의 추리 결과도 알려줌
+  const prob = beliefs(state, me.id);
+  const guess = alive(state).filter(p => p.id !== myId && p.role !== 'S').map(p => {
+    const [r, v] = Object.entries(prob[p.id]).sort((x, y) => y[1] - x[1])[0];
+    return `${p.name} ${v < .5 ? '?' : ROLE_NAME[r] + ' ' + Math.round(v * 100) + '%'}`;
+  }).join(' / ');
+  $('status').innerHTML = `${esc(msg)}<small>추리: ${esc(guess)}</small>`;
+}
+
+$('soloBtn').onclick = () => { reset(); offline = true; myId = 'me'; state = newRoom('AI', myId); begin(state); onState(); };
+$('createBtn').onclick = async () => {
+  if (!db) return alert('온라인에 연결되지 않았습니다. 잠시 후 다시 시도해주세요.');
+  myId = authUid;
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const code = Array.from({ length: 4 }, () => chars[rand(chars.length)]).join('');
+  try {
+    await fs.runTransaction(db, async tx => {
+      const snap = await tx.get(ref(code));
+      if (snap.exists() && Date.now() - snap.data().updatedAt < 6 * 3600 * 1000) throw new Error('방 코드가 겹쳤습니다. 다시 눌러주세요.');
+      tx.set(ref(code), newRoom(code, myId));
+    });
+    subscribe(code);
+  } catch (e) { alert('방 생성 실패: ' + e.message); }
+};
+$('joinBtn').onclick = async () => {
+  if (!db) return alert('온라인에 연결되지 않았습니다.');
+  const code = $('codeInput').value.trim().toUpperCase();
+  if (code.length !== 4) return alert('4자리 방 코드를 입력해주세요.');
+  myId = authUid;
+  const name = nick();
+  try {
+    await fs.runTransaction(db, async tx => {
+      const snap = await tx.get(ref(code));
+      if (!snap.exists()) throw new Error('존재하지 않는 방입니다.');
+      const s = snap.data();
+      const mine = s.players.find(p => p.id === myId);
+      if (mine) mine.isBot = false;
+      else {
+        if (s.status !== 'waiting') throw new Error('이미 게임 중인 방입니다.');
+        if (s.players.length >= s.maxPlayers) throw new Error('방이 가득 찼습니다.');
+        s.players.push({ id: myId, name: s.players.some(p => p.name === name) ? name + (s.players.length + 1) : name, isBot: false });
+      }
+      s.seq++; s.updatedAt = Date.now();
+      tx.set(ref(code), clean(s));
+    });
+    subscribe(code);
+  } catch (e) { alert('입장 실패: ' + e.message); }
+};
+$('startBtn').onclick = () => mutate(s => { if (s.status === 'waiting') begin(s); }).catch(e => alert(e.message));
+$('againBtn').onclick = () => mutate(s => { if (s.status === 'finished') begin(s); }).catch(e => alert(e.message));
+$('codeBox').onclick = () => { navigator.clipboard?.writeText(roomCode); alert(`방 코드 ${roomCode} 복사!`); };
+$('introClose').onclick = () => { $('introModal').classList.remove('open'); scheduleBot(); };
+$('pickCancel').onclick = () => $('pickModal').classList.remove('open');
+$('rulesClose').onclick = () => $('rulesModal').classList.remove('open');
+
+const count = k => DECK.filter(d => d.k === k).length;
+$('rulesBody').innerHTML = `
+  <h4>진행</h4>보안관부터 시계 방향. ① 카드 2장 ② 원하는 만큼 사용 ③ 손패를 생명 수까지 버리기.<br>
+  뱅!은 차례당 1장, 같은 이름의 파란 카드는 1장, 무기는 1개. 거리는 양방향 중 가까운 쪽이며 기본 사거리는 1.
+  <h4>정체와 목표</h4>${Object.entries(ROLE_GOAL).map(([r, g]) => `<b>${ROLE_NAME[r]}</b>: ${g}`).join('<br>')}<br>
+  ${[4, 5, 6, 7, 8].map(n => `${n}명 — ${roleCount(n)}`).join('<br>')}
+  <h4>벌칙과 보상</h4>무법자를 쓰러뜨리면 카드 3장. 보안관이 부관을 쓰러뜨리면 손패와 앞의 카드를 모두 버림.
+  <h4>카드 80장</h4>${Object.entries(CARD_INFO).map(([k, c]) => `${c.e} <b>${c.n}</b> ×${count(k)} — ${c.d}`).join('<br>')}
+  <h4>인물 16명</h4>${Object.values(CHARS).map(c => `<b>${c.n}</b> (❤️${c.hp}) — ${c.d}`).join('<br>')}<br>보안관은 생명 +1.`;
+document.querySelectorAll('[data-rules]').forEach(b => b.onclick = () => $('rulesModal').classList.add('open'));
+
+async function leave() {
+  if (state && state.status === 'playing' && !confirm('게임에서 나갈까요?')) return;
+  const code = offline ? null : roomCode, id = myId;
+  reset();
+  if (unsub) { unsub(); unsub = null; }
+  state = null; roomCode = null; offline = false;
+  document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
+  show('lobby');
+  if (!code) return;
+  try {
+    await fs.runTransaction(db, async tx => {
+      const snap = await tx.get(ref(code));
+      if (!snap.exists()) return;
+      const s = snap.data();
+      if (s.status === 'waiting') s.players = s.players.filter(p => p.id !== id);
+      else s.players.forEach(p => { if (p.id === id) p.isBot = true; });
+      if (s.hostId === id) s.hostId = (s.players.find(p => !p.isBot && p.id !== id) || { id }).id;
+      s.seq++; s.updatedAt = Date.now();
+      tx.set(ref(code), clean(s));
+    });
+  } catch (e) { console.warn(e); }
+}
+document.querySelectorAll('[data-leave]').forEach(b => b.onclick = leave);
+</script>
+</body>
+</html>
